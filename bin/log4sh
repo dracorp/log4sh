@@ -2,7 +2,7 @@
 # NAME
 #
 # SYNOPSIS
-#       . log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-D 0|1] [-c 0|1] [-f file] [-d path to GNU date] [-qhup]
+#       . log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-D 0|1] [-c 0|1] [-f file] [-d path to date binary] [-qhup]
 #
 # DESCRIPTION
 #       A shell logging library, based on L<log4bats|https://github.com/goozbach/log4bats>.
@@ -14,8 +14,8 @@
 #       -D [01]     - write DEBUG information to logfile
 #       -c [01]     - use color
 #       -f file     - a log file
-#       -d file     - a path to the GNU date
-#       -p          - use Perl instead GNU date, it requires following modules: Time::HiRes and POSIX
+#       -d file     - a path to date binary (for example gdate on macOS)
+#       -p          - use Perl instead date binary, it requires following modules: Time::HiRes and POSIX
 #       -q          - be quiet
 #       -u          - show full usage with additional information
 #       -h          - show help
@@ -61,12 +61,12 @@
 #
 #===============================================================================
 
-if ! type local 2>&1 1>/dev/null; then
+if ! type local 1>/dev/null 2>&1; then
     alias local=typeset
 fi
 
 _log4sh_usage() {
-    printf "Usage:\n\t. log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-c 0|1] [-qhD] [-f file] [-d path to GNU date]\n\n"
+    printf "Usage:\n\t. log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-c 0|1] [-qhD] [-f file] [-d path to date binary]\n\n"
 }
 
 _log4sh_help() {
@@ -78,8 +78,8 @@ _log4sh_help() {
     printf "\t-c 0|1   - switch on/off colors\n"
     printf "\t-f file  - path log file\n"
     printf "\n"
-    printf "\t-d file  - path to GNU date\n"
-    printf "\t-p       - use Perl replacment for GNU date, it's slower\n"
+    printf "\t-d file  - path to date binary (for example gdate on macOS)\n"
+    printf "\t-p       - use Perl replacement for date binary, it's slower\n"
     printf "\n"
     printf "\t-q       - be quiet\n"
     printf "\t-u       - show full usage with additional information\n"
@@ -113,8 +113,8 @@ _log4sh_show_usage() {
     printf '%s\n' "There are following control variables (with default options) which can be overwritten in a shell:"
     printf '%s\n' " * LOG4SH_DATE=1 - do print a timestamp?"
     printf '%s\n' " * LOG4SH_DATE_LOG=1 - do print a timestamp in a log file?"
-    printf '%s\n' " * LOG4SH_DATE_FORMAT="+%FT%TZ" - a format of the timestamp, ISO8601 standard"
-    printf '%s\n' " * LOG4SH_DATE_BIN="" - localization of the GNU date"
+    printf '%s\n' " * LOG4SH_DATE_FORMAT=\"+%Y-%m-%dT%H:%M:%SZ\" - a format of the timestamp, ISO8601 standard"
+    printf '%s\n' " * LOG4SH_DATE_BIN='' - localization of the date binary"
     printf '%s\n' " * LOG4SH_FORMAT="" - a format for the header of each message. It overwrites the default format: timestamp log-level"
     printf '%s\n' " * LOG4SH_COLOR=1 - do print with colors?"
     printf '%s\n' " * LOG4SH_QUIET=0 - do be quiet?"
@@ -145,8 +145,8 @@ _log4sh_init_variables() {
     # some default variables' values, can be overwritten in shell
     : ${LOG4SH_DATE=0}                            # do print timestamp?
     : ${LOG4SH_DATE_LOG=1}                        # print timestamp only in log file
-    : ${LOG4SH_DATE_FORMAT="+%FT%TZ"}             # format of timestamp, extended ISO8601
-    LOG4SH_DEFAULT_DATE_FORMAT="+%FT%TZ"
+    : ${LOG4SH_DATE_FORMAT="+%Y-%m-%dT%H:%M:%SZ"} # format of timestamp, extended ISO8601
+    LOG4SH_DEFAULT_DATE_FORMAT="+%Y-%m-%dT%H:%M:%SZ"
     : ${LOG4SH_COLOR=1}                           # do use color?
     : ${LOG4SH_QUIET=0}                           # be quiet
     : ${LOG4SH_LEVEL=INFO}                        # default log level
@@ -157,14 +157,14 @@ _log4sh_init_variables() {
     : ${LOG4SH_FILE=''}                           # a log file
     : ${LOG4SH_DEBUG_LOG=0}                       # write DEBUG information to a log file
 
-    : ${LOG4SH_COLOR_BOLD="[1;37m"}
-    : ${LOG4SH_COLOR_RED="[1;31m"}
-    : ${LOG4SH_COLOR_WHITE="[0;37m"}
-    : ${LOG4SH_COLOR_GREEN="[1;32m"}
-    : ${LOG4SH_COLOR_YELLOW="[1;33m"}
-    : ${LOG4SH_COLOR_BLUE="[1;34m"}
-    : ${LOG4SH_COLOR_CYAN="[1;36m"}
-    : ${LOG4SH_COLOR_OFF="[0m"}
+    : ${LOG4SH_COLOR_BOLD="^[[1;37m"}
+    : ${LOG4SH_COLOR_RED="^[[1;31m"}
+    : ${LOG4SH_COLOR_WHITE="^[[0;37m"}
+    : ${LOG4SH_COLOR_GREEN="^[[1;32m"}
+    : ${LOG4SH_COLOR_YELLOW="^[[1;33m"}
+    : ${LOG4SH_COLOR_BLUE="^[[1;34m"}
+    : ${LOG4SH_COLOR_CYAN="^[[1;36m"}
+    : ${LOG4SH_COLOR_OFF="^[[0m"}
 
     : ${LOG4SH_DEFAULT_COLOR="$LOG4SH_COLOR_OFF"}
     : ${LOG4SH_ERROR_COLOR="$LOG4SH_COLOR_RED"}
@@ -245,23 +245,82 @@ EOF
             )
             perl -e "$script" -- "$@"
         }
-    # overwrite default date of AIX
-    elif [ -x /opt/freeware/bin/date ]; then
-        _log4sh_date() {
-            /opt/freeware/bin/date "$@"
-        }
-    # GNU date
-    elif date --version >/dev/null 2>&1; then
-        _log4sh_date() {
-            date "$@"
-        }
-    elif [[ -n "$LOG4SH_DATE_BIN" && -x $LOG4SH_DATE_BIN ]]; then
-        _log4sh_date() {
-            $LOG4SH_DATE_BIN "$@"
-        }
     else
-        printf "FATAL - Missing GNU date. I cannot use AIX or other date.\n"
-        return
+        local _gnu_date_bin=""
+        local _date_bin=""
+        local _date_is_gnu=0
+
+        # Try to find GNU date via brew
+        if command -v brew >/dev/null 2>&1; then
+            _gnu_date_bin=$(brew --prefix gnu-date 2>/dev/null)/bin/gdate
+            if [[ ! -x "$_gnu_date_bin" ]]; then
+                _gnu_date_bin=""
+            fi
+        fi
+
+        # Try common installation paths
+        if [[ -z "$_gnu_date_bin" ]]; then
+            for _path in /usr/local/bin/gdate /opt/homebrew/bin/gdate /usr/local/opt/gnu-date/bin/gdate; do
+                if [[ -x "$_path" ]]; then
+                    _gnu_date_bin="$_path"
+                    break
+                fi
+            done
+        fi
+
+        # Select date binary
+        if [[ -n "$LOG4SH_DATE_BIN" && -x "$LOG4SH_DATE_BIN" ]]; then
+            _date_bin="$LOG4SH_DATE_BIN"
+        elif [[ -n "$_gnu_date_bin" ]]; then
+            _date_bin="$_gnu_date_bin"
+        else
+            _date_bin="$(command -v date)"
+        fi
+
+        # Detect GNU date support
+        if "$_date_bin" --version 2>&1 | grep -q GNU >/dev/null 2>&1; then
+            _date_is_gnu=1
+        fi
+
+        LOG4SH_DATE_BIN="$_date_bin"
+        LOG4SH_DATE_IS_GNU="$_date_is_gnu"
+
+        _log4sh_date() {
+            if (( LOG4SH_DATE_IS_GNU )); then
+                "$LOG4SH_DATE_BIN" "$@"
+                return
+            fi
+
+            # BSD/macOS date compatibility: convert GNU -d @timestamp to -r timestamp
+            local args=("$@")
+            local new_args=()
+            local format_arg=""
+            local i=0
+
+            while [[ $i -lt ${#args[@]} ]]; do
+                local arg="${args[$i]}"
+                if [[ "$arg" == +* ]]; then
+                    format_arg="$arg"
+                elif [[ "$arg" =~ ^-d@ ]]; then
+                    new_args+=("-r" "${arg#-d@}")
+                elif [[ "$arg" = "-d" && $((i+1)) -lt ${#args[@]} ]]; then
+                    i=$((i+1))
+                    arg="${args[$i]}"
+                    new_args+=("-r" "${arg#@}")
+                else
+                    new_args+=("$arg")
+                fi
+                i=$((i+1))
+            done
+
+            if [[ -n "$format_arg" ]]; then
+                "$LOG4SH_DATE_BIN" "${new_args[@]}" "$format_arg"
+            else
+                "$LOG4SH_DATE_BIN" "${new_args[@]}"
+            fi
+        }
+
+        unset _gnu_date_bin _date_bin _date_is_gnu
     fi
 }
 
@@ -316,6 +375,7 @@ log4sh_deinit() {
         LOG4SH_DEFAULT_FORMAT
         LOG4SH_DEFAULT_SHORT_FORMAT
         LOG4SH_DATE_BIN
+        LOG4SH_DATE_IS_GNU
         LOG4SH_FILE
         LOG4SH_DEBUG_LOG
         LOG4SH_COLOR_BOLD
@@ -350,7 +410,7 @@ _log4sh_do_dispatch(){
     local message="$@"
     local _log_date
     if [ -n "$LOG4SH_DATE" ] && (( LOG4SH_DATE )); then
-        _log_date=$(_log4sh_date -u ${LOG4SH_DATE_FORMAT:-$LOG4SH_DEFAULT_DATE_FORMAT} -d @${_LOG_STAMP:-$(_log4sh_date +%s.%N)})
+        _log_date=$(_log4sh_date -u ${LOG4SH_DATE_FORMAT:-$LOG4SH_DEFAULT_DATE_FORMAT} -d @${_LOG_STAMP:-$(_log4sh_date +%s)})
         _log_date="$_log_date "
     else
         _log_date=
@@ -425,19 +485,7 @@ _log4sh(){
 }
 
 _log4sh_level(){
-#     local _log_date
     local _log_message="$@"
-#     if [ -n "$LOG4SH_DATE" ] && (( LOG4SH_DATE )); then
-#         _log_date=$(_log4sh_date -u ${LOG4SH_DATE_FORMAT:-$LOG4SH_DEFAULT_DATE_FORMAT} -d @${_LOG_STAMP:-$(_log4sh_date +%s.%N)})
-#         _log_date="$_log_date "
-#     else
-#         _log_date=''
-#     fi
-#     if [[ -n "$LOG4SH_FORMAT" && ! $LOG4SH_FORMAT = @(* ) ]]; then
-#         LOG4SH_FORMAT="$LOG4SH_FORMAT "
-#     fi
-#     _log_message=$(printf "%b\n" "${LOG4SH_FORMAT:-${_log_date}${_LOG_LVL} - }$*")
-#     _log_message=$(printf "%b\n" "${_LOG_LVL} - $*")
     _log4sh "${_log_message}"
 }
 
@@ -453,7 +501,7 @@ log_fatal(){
     local _LOG_FILE=${0}
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s.%N)
+    local _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 FATAL() {
@@ -480,7 +528,7 @@ log_error(){
     local _LOG_FILE=${0}
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s.%N)
+    local _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 ERROR() {
@@ -503,7 +551,7 @@ log_warn(){
     local _LOG_FILE=${0}
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s.%N)
+    local _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 WARN() {
@@ -522,7 +570,7 @@ log_info(){
     local _LOG_FILE=${0}
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s.%N)
+    local _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 log(){
@@ -544,7 +592,7 @@ log_debug(){
     local _LOG_FILE=${0}
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s.%N)
+    local _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 DEBUG() {
@@ -563,7 +611,7 @@ log_trace() {
     local _LOG_FILE=${0}
     local _LOG_LINE=${LINENO}                 # doesn't work under Ksh, why?
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s.%N)
+    local _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 TRACE() {
