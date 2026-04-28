@@ -66,79 +66,71 @@ if ! type local 1>/dev/null 2>&1; then
 fi
 
 _log4sh_usage() {
-    printf "Usage:\n\t. log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-c 0|1] [-qhD] [-f file] [-d path to date binary]\n\n"
+    cat <<-EOF
+    Usage:
+        . log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-D 0|1] [-c 0|1] [-f file] [-d path] [-qhup]
+    EOF
 }
 
 _log4sh_help() {
     _log4sh_usage
-    printf "\t-l level - a log level\n"
-    printf "\t-t 0|1   - switch on/off data/timestamp\n"
-    printf "\t-T 0|1   - switch on/off data/timestamp only in a log file\n"
-    printf "\t-D       - switch on/off writing DEBUG to a log file\n"
-    printf "\t-c 0|1   - switch on/off colors\n"
-    printf "\t-f file  - path log file\n"
-    printf "\n"
-    printf "\t-d file  - path to date binary (for example gdate on macOS)\n"
-    printf "\t-p       - use Perl replacement for date binary, it's slower\n"
-    printf "\n"
-    printf "\t-q       - be quiet\n"
-    printf "\t-u       - show full usage with additional information\n"
-    printf "\t-h       - show help\n"
-    printf "\n"
-    printf "%s\n" "To process new parameters, you have to invoke log4sh_init function with new ones"
+    cat <<-EOF
+
+    Options:
+        -l level - log level: ALL(TRACE), DEBUG, INFO, WARN, ERROR, FATAL, NONE
+        -t 0|1   - switch on/off timestamp
+        -T 0|1   - switch on/off timestamp only in a log file
+        -D       - write DEBUG messages to log file even when log level >= INFO
+        -c 0|1   - switch on/off colors
+        -f file  - path to log file
+        -d file  - path to date binary (for example gdate on macOS)
+        -p       - use Perl instead of date binary (requires Time::HiRes and POSIX modules)
+        -q       - be quiet
+        -u       - show full usage with additional information
+        -h       - show help
+
+    Note: To process new parameters call log4sh_init with new arguments.
+    EOF
 }
 
 _log4sh_show_usage() {
     _log4sh_help
-    printf '\n'
-    printf '%s\n' "Each level includes the one below. (ie WARN will print WARN, ERROR, and FATAL messages)"
-    printf '%s\n' " * ALL -- synonym for TRACE"
-    printf '%s\n' " * TRACE"
-    printf '%s\n' " * DEBUG"
-    printf '%s\n' " * INFO"
-    printf '%s\n' " * WARN"
-    printf '%s\n' " * ERROR"
-    printf '%s\n' " * FATAL"
-    printf '%s\n' " * NONE -- no logging"
-    printf '\n'
-    printf '%s\n' "There are the normal logging message functions, each corresponds to a given log level:"
-    printf '%s\n' " * log_fatal, FATAL"
-    printf '%s\n' " * log_die, DIE - like log_fatal but it also exits with code 200"
-    printf '%s\n' " * log_error, ERROR"
-    printf '%s\n' " * log_warn, WARN"
-    printf '%s\n' " * log_info, INFO"
-    printf '%s\n' " * log_debug, DEBUG"
-    printf '%s\n' " * log_trace, TRACE"
-    printf '\n'
-    printf '%s\n' "There are following control variables (with default options) which can be overwritten in a shell:"
-    printf '%s\n' " * LOG4SH_DATE=1 - do print a timestamp?"
-    printf '%s\n' " * LOG4SH_DATE_LOG=1 - do print a timestamp in a log file?"
-    printf '%s\n' " * LOG4SH_DATE_FORMAT=\"+%Y-%m-%dT%H:%M:%SZ\" - a format of the timestamp, ISO8601 standard"
-    printf '%s\n' " * LOG4SH_DATE_BIN='' - localization of the date binary"
-    printf '%s\n' " * LOG4SH_FORMAT='' - a format for the header of each message. It overwrites the default format: timestamp log-level"
-    printf '%s\n' " * LOG4SH_COLOR=1 - do print with colors?"
-    printf '%s\n' " * LOG4SH_QUIET=0 - do be quiet?"
-    printf '%s\n' " * LOG4SH_LEVEL=INFO - the priority of the log message, logging level. Same as for Log4Perl and Log4j"
-    printf '%s\n' " * LOG4SH_FILE='' - a log file"
-    printf '%s\n'
-    printf '%s\n' "and variables for colors:"
-    printf '%s\n' ' * LOG4SH_COLOR_BOLD="\e[1;37m"'
-    printf '%s\n' ' * LOG4SH_COLOR_RED="\e[1;31m"'
-    printf '%s\n' ' * LOG4SH_COLOR_WHITE="\e[0;37m"'
-    printf '%s\n' ' * LOG4SH_COLOR_GREEN="\e[1;32m"'
-    printf '%s\n' ' * LOG4SH_COLOR_YELLOW="\e[1;33m"'
-    printf '%s\n' ' * LOG4SH_COLOR_BLUE="\e[1;34m"'
-    printf '%s\n' ' * LOG4SH_COLOR_CYAN="\e[1;36m"'
-    printf '%s\n' ' * LOG4SH_COLOR_OFF="\e[0m"'
-    printf '%s\n'
-    printf '%s\n' ' * LOG4SH_DEFAULT_COLOR="$LOG4SH_COLOR_OFF"'
-    printf '%s\n' ' * LOG4SH_ERROR_COLOR="$LOG4SH_COLOR_RED"'
-    printf '%s\n' ' * LOG4SH_FATAL_COLOR="$LOG4SH_COLOR_RED"'
-    printf '%s\n' ' * LOG4SH_INFO_COLOR="$LOG4SH_COLOR_WHITE"'
-    printf '%s\n' ' * LOG4SH_SUCCESS_COLOR="$LOG4SH_COLOR_GREEN"'
-    printf '%s\n' ' * LOG4SH_WARN_COLOR="$LOG4SH_COLOR_YELLOW"'
-    printf '%s\n' ' * LOG4SH_DEBUG_COLOR="$LOG4SH_COLOR_BLUE"'
-    printf '%s\n' ' * LOG4SH_TRACE_COLOR="$LOG4SH_COLOR_CYAN"'
+    cat <<-'EOF'
+
+    Log levels (each level includes all levels below it):
+        ALL (synonym for TRACE), TRACE, DEBUG, INFO, WARN, ERROR, FATAL
+        NONE -- no logging
+
+    Logging functions:
+        TRACE, log_trace
+        DEBUG, log_debug
+        INFO,  log_info,  log
+        WARN,  log_warn
+        ERROR, log_error
+        FATAL, log_fatal
+        DIE,   log_die    -- like FATAL but exits with code 200
+        LOGEXIT           -- like ERROR but exits with code 1
+
+    Control variables (can be overwritten before sourcing or at runtime):
+        LOG4SH_DATE=0                            do print timestamp?
+        LOG4SH_DATE_LOG=1                        print timestamp only in log file
+        LOG4SH_DATE_FORMAT="+%Y-%m-%dT%H:%M:%SZ" timestamp format (ISO8601)
+        LOG4SH_DATE_BIN=''                       path to date binary
+        LOG4SH_FORMAT=''                         custom message header (overrides default)
+        LOG4SH_COLOR=1                           use colors?
+        LOG4SH_QUIET=0                           suppress output?
+        LOG4SH_LEVEL=INFO                        log level threshold
+        LOG4SH_FILE=''                           log file path
+        LOG4SH_DEBUG_LOG=0                       write DEBUG to log file even at INFO+ level
+
+    Color variables (can be overridden before sourcing):
+        LOG4SH_COLOR_BOLD, LOG4SH_COLOR_RED,    LOG4SH_COLOR_WHITE
+        LOG4SH_COLOR_GREEN, LOG4SH_COLOR_YELLOW, LOG4SH_COLOR_BLUE
+        LOG4SH_COLOR_CYAN,  LOG4SH_COLOR_OFF
+        LOG4SH_DEFAULT_COLOR, LOG4SH_ERROR_COLOR, LOG4SH_FATAL_COLOR
+        LOG4SH_INFO_COLOR,    LOG4SH_SUCCESS_COLOR, LOG4SH_WARN_COLOR
+        LOG4SH_DEBUG_COLOR,   LOG4SH_TRACE_COLOR
+    EOF
 }
 
 _log4sh_init_variables() {
@@ -179,7 +171,8 @@ _log4sh_init_variables() {
     : ${LOG4SH_COLOR_END=$LOG4SH_COLOR_OFF}
 
     if [ -n "$LOG4SH_FILE" ]; then
-        local log_dir=$(dirname "$LOG4SH_FILE")
+        local log_dir
+        log_dir=$(dirname "$LOG4SH_FILE")
         if [ ! -d "$log_dir" ]; then
             mkdir -p "$log_dir" || return 1
         fi
@@ -187,7 +180,8 @@ _log4sh_init_variables() {
 
     if [[ -n "$LOG4SH_DATE_BIN" && $LOG4SH_DATE_BIN == 'perl' ]]; then
         _log4sh_date() {
-            local script=$(cat <<-'EOF'
+            local script
+                script=$(cat <<-'EOF'
                 use POSIX qw(strftime);
                 use Time::HiRes qw(time);
                 use English qw( -no_match_vars );
@@ -622,4 +616,3 @@ log4sh_init "$@"
 if (( $? )); then
     return 1
 fi
-

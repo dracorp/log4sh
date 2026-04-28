@@ -259,4 +259,3 @@ while [[ "$1" != -- ]]; do
 done
 WARN "Testing log4sh function"
 ```
-

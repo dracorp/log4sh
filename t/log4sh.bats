@@ -1,4 +1,5 @@
 #!../lib/bats/bin/bats
+# shellcheck disable=SC2239,SC2034
 
 LOG4SH_COLOR=0
 load ../log4sh.sh
@@ -29,4 +30,3 @@ load ../log4sh.sh
     result=$(TRACE 'lorem ipsum')
     [ "$result" == "TRACE - lorem ipsum" ]
 }
-
