@@ -224,4 +224,3 @@ Where messages are saved.
 Piotr Rogoza, E<lt>piotr.r.public@gmail.com<gt>
 
 =cut
-
