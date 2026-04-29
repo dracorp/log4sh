@@ -142,11 +142,11 @@ _log4sh_init_variables() {
     : "${LOG4SH_COLOR=1}"                           # do use color?
     : "${LOG4SH_QUIET=0}"                           # be quiet
     : "${LOG4SH_LEVEL=INFO}"                        # default log level
-    : "${LOG4SH_FORMAT=''}"                         # instead it is used timestamp and loglevel
+    : "${LOG4SH_FORMAT=}"                         # instead it is used timestamp and loglevel
     LOG4SH_DEFAULT_FORMAT='${_log_date}${_LOG_LVL} - '
     LOG4SH_DEFAULT_SHORT_FORMAT='${_LOG_LVL} - '
-    : "${LOG4SH_DATE_BIN=''}"                       # path to date binary
-    : "${LOG4SH_FILE=''}"                           # a log file
+    : "${LOG4SH_DATE_BIN=}"                       # path to date binary
+    : "${LOG4SH_FILE=}"                           # a log file
     : "${LOG4SH_DEBUG_LOG=0}"                       # write DEBUG information to a log file
 
     : "${LOG4SH_COLOR_BOLD=$'\033[1;37m'}"

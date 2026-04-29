@@ -14,6 +14,12 @@ load ../log4sh.sh
     [ "$result" == "WARN - lorem ipsum" ]
 }
 
+@test "LOG4SH_FORMAT literal quotes is treated as unset" {
+    run bash -lc 'LOG4SH_FORMAT="'\''\''" . ../log4sh.sh && WARN lorem ipsum'
+    [ "$status" -eq 0 ]
+    [ "$output" = 'WARN - lorem ipsum' ]
+}
+
 @test "ERROR level" {
     result=$(ERROR 'lorem ipsum')
     [ "$result" == "ERROR - lorem ipsum" ]
