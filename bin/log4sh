@@ -151,7 +151,7 @@ _log4sh_init_variables() {
 
     : "${LOG4SH_COLOR_BOLD=$'\033[1;37m'}"
     : "${LOG4SH_COLOR_RED=$'\033[1;31m'}"
-    : "${LOG4SH_COLOR_WHITE=$'\033[0;37m'}"
+    : "${LOG4SH_COLOR_WHITE=$'\033[1;37m'}"
     : "${LOG4SH_COLOR_GREEN=$'\033[1;32m'}"
     : "${LOG4SH_COLOR_YELLOW=$'\033[1;33m'}"
     : "${LOG4SH_COLOR_BLUE=$'\033[1;34m'}"
