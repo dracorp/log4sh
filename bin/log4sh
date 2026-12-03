@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 #===============================================================================
 # NAME
 #
@@ -66,7 +67,7 @@ if ! type local 1>/dev/null 2>&1; then
 fi
 
 _log4sh_usage() {
-    cat <<- EOF
+    cat <<-EOF
     Usage:
         . log4sh.sh [-l level] [-t 0|1] [-T 0|1] [-D 0|1] [-c 0|1] [-f file] [-d path] [-qhup]
 EOF
@@ -74,7 +75,7 @@ EOF
 
 _log4sh_help() {
     _log4sh_usage
-    cat <<- EOF
+    cat <<-EOF
 
     Options:
         -l level - log level: ALL(TRACE), DEBUG, INFO, WARN, ERROR, FATAL, NONE
@@ -95,7 +96,7 @@ EOF
 
 _log4sh_show_usage() {
     _log4sh_help
-    cat <<- 'EOF'
+    cat <<-'EOF'
 
     Log levels (each level includes all levels below it):
         ALL (synonym for TRACE), TRACE, DEBUG, INFO, WARN, ERROR, FATAL
@@ -139,15 +140,15 @@ _log4sh_init_variables() {
     : "${LOG4SH_DATE_LOG=1}"                        # print timestamp only in log file
     : "${LOG4SH_DATE_FORMAT="+%Y-%m-%dT%H:%M:%SZ"}" # format of timestamp, extended ISO8601
     LOG4SH_DEFAULT_DATE_FORMAT="+%Y-%m-%dT%H:%M:%SZ"
-    : "${LOG4SH_COLOR=1}"                           # do use color?
-    : "${LOG4SH_QUIET=0}"                           # be quiet
-    : "${LOG4SH_LEVEL=INFO}"                        # default log level
-    : "${LOG4SH_FORMAT=}"                         # instead it is used timestamp and loglevel
+    : "${LOG4SH_COLOR=1}"    # do use color?
+    : "${LOG4SH_QUIET=0}"    # be quiet
+    : "${LOG4SH_LEVEL=INFO}" # default log level
+    : "${LOG4SH_FORMAT=}"    # instead it is used timestamp and loglevel
     LOG4SH_DEFAULT_FORMAT='${_log_date}${_LOG_LVL} - '
     LOG4SH_DEFAULT_SHORT_FORMAT='${_LOG_LVL} - '
-    : "${LOG4SH_DATE_BIN=}"                       # path to date binary
-    : "${LOG4SH_FILE=}"                           # a log file
-    : "${LOG4SH_DEBUG_LOG=0}"                       # write DEBUG information to a log file
+    : "${LOG4SH_DATE_BIN=}"   # path to date binary
+    : "${LOG4SH_FILE=}"       # a log file
+    : "${LOG4SH_DEBUG_LOG=0}" # write DEBUG information to a log file
 
     : "${LOG4SH_COLOR_BOLD=$'\033[1;37m'}"
     : "${LOG4SH_COLOR_RED=$'\033[1;31m'}"
@@ -241,22 +242,16 @@ PERL
         local _date_bin=""
         local _date_is_gnu=0
 
-        # Try to find GNU date via brew; keep strict-mode safe when package is absent.
-        if command -v brew >/dev/null 2>&1; then
-            local _brew_gnu_prefix=""
-            if _brew_gnu_prefix=$(brew --prefix gnu-date 2>/dev/null); then
-                _gnu_date_bin="${_brew_gnu_prefix}/bin/gdate"
-                if [[ ! -x "$_gnu_date_bin" ]]; then
-                    _gnu_date_bin=""
-                fi
-            fi
+        # Try to find gdate
+        if command -v gdate >/dev/null 2>&1; then
+            _gnu_date_bin="$(command -v gdate)"
         fi
 
         # Try common installation paths
-        if [[ -z "$_gnu_date_bin" ]]; then
+        if [[ -z "${_gnu_date_bin}" ]]; then
             for _path in /usr/local/bin/gdate /opt/homebrew/bin/gdate /usr/local/opt/gnu-date/bin/gdate; do
-                if [[ -x "$_path" ]]; then
-                    _gnu_date_bin="$_path"
+                if [[ -x "${_path}" ]]; then
+                    _gnu_date_bin="${_path}"
                     break
                 fi
             done
@@ -280,7 +275,7 @@ PERL
         LOG4SH_DATE_IS_GNU="$_date_is_gnu"
 
         _log4sh_date() {
-            if (( LOG4SH_DATE_IS_GNU )); then
+            if ((LOG4SH_DATE_IS_GNU)); then
                 "$LOG4SH_DATE_BIN" "$@"
                 return
             fi
@@ -297,14 +292,14 @@ PERL
                     format_arg="$arg"
                 elif [[ "$arg" =~ ^-d@ ]]; then
                     new_args+=("-r" "${arg#-d@}")
-                elif [[ "$arg" = "-d" && $((i+1)) -lt ${#args[@]} ]]; then
-                    i=$((i+1))
+                elif [[ "$arg" = "-d" && $((i + 1)) -lt ${#args[@]} ]]; then
+                    i=$((i + 1))
                     arg="${args[$i]}"
                     new_args+=("-r" "${arg#@}")
                 else
                     new_args+=("$arg")
                 fi
-                i=$((i+1))
+                i=$((i + 1))
             done
 
             if [[ -n "$format_arg" ]]; then
@@ -323,25 +318,52 @@ log4sh_init() {
     local options retval
     options=$(getopt "$program_options" "$@" 2>/dev/null)
     retval=$?
-    if (( retval )); then
+    if ((retval)); then
         _log4sh_usage
         return 1
     fi
     eval set -- "$options"
     while [[ "$1" != -- ]]; do
         case $1 in
-            -c) LOG4SH_COLOR=$2; shift ;;
-            -d) LOG4SH_DATE_BIN=$2; shift ;;
-            -f) LOG4SH_FILE=$2; shift ;;
-            -l) LOG4SH_LEVEL=$2; shift ;;
-            -t) LOG4SH_DATE=$2; shift ;;
-            -T) LOG4SH_DATE_LOG=$2; shift ;;
-            -D) LOG4SH_DEBUG_LOG=1 ;;
-            -h) _log4sh_help; return;;
-            -u) _log4sh_show_usage; return;;
-            -q) LOG4SH_QUIET=1 ;;
-            -p) LOG4SH_DATE_BIN=perl ;;
-            *) _log4sh_usage; return 1 ;;
+        -c)
+            LOG4SH_COLOR=$2
+            shift
+            ;;
+        -d)
+            LOG4SH_DATE_BIN=$2
+            shift
+            ;;
+        -f)
+            LOG4SH_FILE=$2
+            shift
+            ;;
+        -l)
+            LOG4SH_LEVEL=$2
+            shift
+            ;;
+        -t)
+            LOG4SH_DATE=$2
+            shift
+            ;;
+        -T)
+            LOG4SH_DATE_LOG=$2
+            shift
+            ;;
+        -D) LOG4SH_DEBUG_LOG=1 ;;
+        -h)
+            _log4sh_help
+            return
+            ;;
+        -u)
+            _log4sh_show_usage
+            return
+            ;;
+        -q) LOG4SH_QUIET=1 ;;
+        -p) LOG4SH_DATE_BIN=perl ;;
+        *)
+            _log4sh_usage
+            return 1
+            ;;
         esac
         shift
     done
@@ -392,59 +414,59 @@ log4sh_deinit() {
         LOG4SH_COLOR_END
     )
 
-    for names in ${functions[*]}; do
-        unset -f $names
+    for names in "${functions[@]}"; do
+        unset -f "${names}"
     done
-    for names in ${variables[*]}; do
-        unset $names
+    for names in "${variables[@]}"; do
+        unset "${names}"
     done
 }
 
-_log4sh_do_dispatch(){
-    local message="$@"
+_log4sh_do_dispatch() {
+    local message="$*"
     local _log_date
-    if [ -n "$LOG4SH_DATE" ] && (( LOG4SH_DATE )); then
-        _log_date=$(_log4sh_date -u ${LOG4SH_DATE_FORMAT:-$LOG4SH_DEFAULT_DATE_FORMAT} -d @${_LOG_STAMP:-$(_log4sh_date +%s)})
-        _log_date="$_log_date "
+    if [ -n "${LOG4SH_DATE}" ] && ((LOG4SH_DATE)); then
+        _log_date=$(_log4sh_date -u "${LOG4SH_DATE_FORMAT:-$LOG4SH_DEFAULT_DATE_FORMAT}" -d @"${_LOG_STAMP:-$(_log4sh_date +%s)}")
+        _log_date="${_log_date} "
     else
         _log_date=
     fi
-    if [[ -n "$LOG4SH_FORMAT" && ! $LOG4SH_FORMAT = @(* ) ]]; then
-        LOG4SH_FORMAT="$LOG4SH_FORMAT "
+    if [[ -n "${LOG4SH_FORMAT}" && ! ${LOG4SH_FORMAT} = @(* ) ]]; then
+        LOG4SH_FORMAT="${LOG4SH_FORMAT} "
     fi
     # Write DEBUG message to log file but only when:
-    if [[ "$_LOG_LVL" = 'DEBUG' && $LOG4SH_LEVEL = @(INFO|WARN|ERROR|FATAL) && -n "$LOG4SH_FILE" ]] && (( LOG4SH_DEBUG_LOG )); then
-        printf "%s\n" "${LOG4SH_FORMAT:-$(eval printf '%b' \"${LOG4SH_DEFAULT_FORMAT}\")}${message}" >> $LOG4SH_FILE
+    if [[ "${_LOG_LVL}" = 'DEBUG' && ${LOG4SH_LEVEL} = @(INFO|WARN|ERROR|FATAL) && -n "${LOG4SH_FILE}" ]] && ((LOG4SH_DEBUG_LOG)); then
+        printf "%s\n" "${LOG4SH_FORMAT:-$(eval printf '%b' \"${LOG4SH_DEFAULT_FORMAT}\")}${message}" >>"${LOG4SH_FILE}"
     else
         # Without logfile
-        if [ -z "$LOG4SH_FILE" ]; then
-            if (( ! LOG4SH_QUIET )); then
+        if [ -z "${LOG4SH_FILE}" ]; then
+            if ((!LOG4SH_QUIET)); then
                 printf "%b\n" "${LOG4SH_COLOR_BEGIN}${LOG4SH_FORMAT:-$(eval printf '%s' \"${LOG4SH_DEFAULT_FORMAT}\")}${message}${LOG4SH_COLOR_END}"
             fi
         # With logfile
-        elif [ -n "$LOG4SH_FILE" ]; then
-            if (( ! LOG4SH_QUIET )); then
+        elif [ -n "${LOG4SH_FILE}" ]; then
+            if ((!LOG4SH_QUIET)); then
                 # print to stdout
-                if (( LOG4SH_DATE_LOG )) && (( LOG4SH_DATE )); then
+                if ((LOG4SH_DATE_LOG)) && ((LOG4SH_DATE)); then
                     printf "%b\n" "${LOG4SH_COLOR_BEGIN}${LOG4SH_FORMAT:-$(eval printf '%b' \"${LOG4SH_DEFAULT_SHORT_FORMAT}\")}${message}${LOG4SH_COLOR_END}"
                 else
                     printf "%b\n" "${LOG4SH_COLOR_BEGIN}${LOG4SH_FORMAT:-$(eval printf '%b' \"${LOG4SH_DEFAULT_FORMAT}\")}${message}${LOG4SH_COLOR_END}"
                 fi
             fi
             # print to file
-            printf "%s\n" "${LOG4SH_FORMAT:-$(eval echo \"${LOG4SH_DEFAULT_FORMAT}\")}${message}" >> $LOG4SH_FILE
+            printf "%s\n" "${LOG4SH_FORMAT:-$(eval echo \"${LOG4SH_DEFAULT_FORMAT}\")}${message}" >>"${LOG4SH_FILE}"
         fi
     fi
 }
 
-_log4sh_dispatch(){
+_log4sh_dispatch() {
     # only continues if the loglevel isn't squelching the log
-    local _log_message="$@"
+    local _log_message="$*"
 
     LOG4SH_LEVEL=${LOG4SH_LEVEL:-'TRACE'}
-    (( LOG4SH_COLOR )) && LOG4SH_COLOR_OFF=$LOG4SH_DEFAULT_COLOR
+    ((LOG4SH_COLOR)) && LOG4SH_COLOR_OFF=${LOG4SH_DEFAULT_COLOR}
 
-    if [[ ${LOG4SH_LEVEL} == 'TRACE' || ${LOG4SH_LEVEL} == 'ALL' ]];then
+    if [[ ${LOG4SH_LEVEL} == 'TRACE' || ${LOG4SH_LEVEL} == 'ALL' ]]; then
         _log4sh_do_dispatch "${_log_message}"
     elif [[ ${LOG4SH_LEVEL} == 'DEBUG' ]]; then
         if [[ ${_LOG_LVL} = @(DEBUG|INFO|WARN|ERROR|FATAL) ]]; then
@@ -466,25 +488,25 @@ _log4sh_dispatch(){
         if [[ ${_LOG_LVL} == 'FATAL' ]]; then
             _log4sh_do_dispatch "${_log_message}"
         fi
-    elif [[ ${_LOG_LVL} == 'DEBUG' && -n "$LOG4SH_DEBUG_LOG" ]] && (( LOG4SH_DEBUG_LOG )); then
+    elif [[ ${_LOG_LVL} == 'DEBUG' && -n "$LOG4SH_DEBUG_LOG" ]] && ((LOG4SH_DEBUG_LOG)); then
         _log4sh_do_dispatch "${_log_message}"
     elif [[ ${LOG4SH_LEVEL} == 'DEBUG' ]]; then
         return
     fi
 }
 
-_log4sh(){
+_log4sh() {
     # always sends message regardless of squelch level
     _log4sh_dispatch "$@"
 }
 
-_log4sh_level(){
-    local _log_message="$@"
+_log4sh_level() {
+    local _log_message="$*"
     _log4sh "${_log_message}"
 }
 
-log_fatal(){
-    if (( LOG4SH_COLOR )); then
+log_fatal() {
+    if ((LOG4SH_COLOR)); then
         LOG4SH_COLOR_BEGIN=$LOG4SH_FATAL_COLOR
     else
         LOG4SH_COLOR_BEGIN=''
@@ -492,17 +514,18 @@ log_fatal(){
     fi
     local _LOG_LVL="FATAL"
     local _LOG_FUNC=${FUNCNAME[1]}
-    local _LOG_FILE=${0}
+    local _LOG_FILE="${0}"
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s)
+    local _LOG_STAMP
+    _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 FATAL() {
     log_fatal "$@"
 }
 
-log_die(){
+log_die() {
     log_fatal "$@"
     exit 200
 }
@@ -510,8 +533,8 @@ DIE() {
     log_die "$@"
 }
 
-log_error(){
-    if (( LOG4SH_COLOR )); then
+log_error() {
+    if ((LOG4SH_COLOR)); then
         LOG4SH_COLOR_BEGIN=$LOG4SH_ERROR_COLOR
     else
         LOG4SH_COLOR_BEGIN=''
@@ -519,10 +542,11 @@ log_error(){
     fi
     local _LOG_LVL="ERROR"
     local _LOG_FUNC=${FUNCNAME[1]}
-    local _LOG_FILE=${0}
+    local _LOG_FILE="${0}"
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s)
+    local _LOG_STAMP
+    _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 ERROR() {
@@ -533,8 +557,8 @@ LOGEXIT() { #{{{
     ERROR "$@"
     exit 1
 } #}}}
-log_warn(){
-    if (( LOG4SH_COLOR )); then
+log_warn() {
+    if ((LOG4SH_COLOR)); then
         LOG4SH_COLOR_BEGIN=$LOG4SH_WARN_COLOR
     else
         LOG4SH_COLOR_BEGIN=''
@@ -542,18 +566,19 @@ log_warn(){
     fi
     local _LOG_LVL="WARN"
     local _LOG_FUNC=${FUNCNAME[1]}
-    local _LOG_FILE=${0}
+    local _LOG_FILE="${0}"
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s)
+    local _LOG_STAMP
+    _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 WARN() {
     log_warn "$@"
 }
 
-log_info(){
-    if (( LOG4SH_COLOR )); then
+log_info() {
+    if ((LOG4SH_COLOR)); then
         LOG4SH_COLOR_BEGIN=$LOG4SH_INFO_COLOR
     else
         LOG4SH_COLOR_BEGIN=''
@@ -561,21 +586,22 @@ log_info(){
     fi
     local _LOG_LVL="INFO"
     local _LOG_FUNC=${FUNCNAME[1]}
-    local _LOG_FILE=${0}
+    local _LOG_FILE="${0}"
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s)
+    local _LOG_STAMP
+    _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
-log(){
+log() {
     log_info "$@"
 }
 INFO() {
     log_info "$@"
 }
 
-log_debug(){
-    if (( LOG4SH_COLOR )); then
+log_debug() {
+    if ((LOG4SH_COLOR)); then
         LOG4SH_COLOR_BEGIN=$LOG4SH_DEBUG_COLOR
     else
         LOG4SH_COLOR_BEGIN=''
@@ -583,10 +609,11 @@ log_debug(){
     fi
     local _LOG_LVL="DEBUG"
     local _LOG_FUNC=${FUNCNAME[1]}
-    local _LOG_FILE=${0}
+    local _LOG_FILE="${0}"
     local _LOG_LINE=${LINENO}
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s)
+    local _LOG_STAMP
+    _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 DEBUG() {
@@ -594,7 +621,7 @@ DEBUG() {
 }
 
 log_trace() {
-    if (( LOG4SH_COLOR )); then
+    if ((LOG4SH_COLOR)); then
         LOG4SH_COLOR_BEGIN=$LOG4SH_TRACE_COLOR
     else
         LOG4SH_COLOR_BEGIN=''
@@ -602,10 +629,11 @@ log_trace() {
     fi
     local _LOG_LVL="TRACE"
     local _LOG_FUNC=${FUNCNAME[1]}
-    local _LOG_FILE=${0}
-    local _LOG_LINE=${LINENO}                 # doesn't work under Ksh, why?
+    local _LOG_FILE="${0}"
+    local _LOG_LINE=${LINENO} # doesn't work under Ksh, why?
     local _LOG_SECONDS=${SECONDS}
-    local _LOG_STAMP=$(_log4sh_date +%s)
+    local _LOG_STAMP
+    _LOG_STAMP=$(_log4sh_date +%s)
     _log4sh_level "$@"
 }
 TRACE() {
@@ -613,6 +641,6 @@ TRACE() {
 }
 
 log4sh_init "$@"
-if (( $? )); then
+if (($?)); then
     return 1
 fi
